@@ -135,3 +135,4 @@ This project is licensed under the MIT License.
 - Animations via Framer Motion  
 # cashtrack
 # ai-genrated-tracker
+# ai-genrated-tracker
