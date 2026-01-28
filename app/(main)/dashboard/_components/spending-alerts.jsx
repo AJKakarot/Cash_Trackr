@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, TrendingUp, RefreshCw, CheckCircle2 } from "lucide-react";
@@ -21,24 +21,60 @@ const RISK_ICONS = {
   High: AlertTriangle,
 };
 
+// Cache key so we don't refetch repeatedly when component remounts
+const STORAGE_KEY = "spending-alerts-cache";
+
 export function SpendingAlerts() {
   const [insights, setInsights] = useState([]);
   const [loading, setLoading] = useState(true);
   const [quotaExceeded, setQuotaExceeded] = useState(false);
+  const inFlightRef = useRef(false);
 
   const loadInsights = async () => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     setLoading(true);
     setQuotaExceeded(false);
     try {
       const result = await detectSpendingAnomalies();
       if (result.success) {
-        setInsights(result.insights || []);
+        const nextInsights = result.insights || [];
+        setInsights(nextInsights);
         setQuotaExceeded(false);
+
+        // Cache latest successful result
+        if (typeof window !== "undefined") {
+          try {
+            localStorage.setItem(
+              STORAGE_KEY,
+              JSON.stringify({
+                insights: nextInsights,
+                quotaExceeded: false,
+              })
+            );
+          } catch (e) {
+            console.error("Failed to cache spending alerts:", e);
+          }
+        }
       } else {
         // Handle quota or other errors gracefully
         if (result.error === "QUOTA_EXCEEDED") {
           setQuotaExceeded(true);
           setInsights([]);
+
+          if (typeof window !== "undefined") {
+            try {
+              localStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify({
+                  insights: [],
+                  quotaExceeded: true,
+                })
+              );
+            } catch (e) {
+              console.error("Failed to cache quota state:", e);
+            }
+          }
         } else {
           toast.error(result.message || "Failed to load spending insights.");
           setInsights([]);
@@ -50,10 +86,28 @@ export function SpendingAlerts() {
       setInsights([]);
     } finally {
       setLoading(false);
+      inFlightRef.current = false;
     }
   };
 
   useEffect(() => {
+    // On first mount, try to restore cached data to avoid refetching on every remount
+    if (typeof window !== "undefined") {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          setInsights(parsed.insights || []);
+          setQuotaExceeded(!!parsed.quotaExceeded);
+          setLoading(false);
+          return; // Don't auto-refetch; user can click refresh
+        }
+      } catch (e) {
+        console.error("Failed to read spending alerts cache:", e);
+      }
+    }
+
+    // If no cache, fetch once
     loadInsights();
   }, []);
 

@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
 import { LayoutDashboard, Receipt, Wallet, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Logo } from "./logo";
 
 const navigationItems = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -21,13 +20,11 @@ const Header = () => {
   return (
     <header className="fixed top-0 w-full bg-white z-50 border-b border-gray-200">
       <nav className="container mx-auto px-6 py-4 flex items-center justify-between">
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center shadow-sm border border-gray-100">
-            <Logo className="w-6 h-6 text-black" />
-          </div>
-          <span className="hidden md:block text-xl font-bold text-gray-900">
-            CashTrackr
+        {/* Brand */}
+        <Link href="/" className="flex items-center">
+          <span className="text-xl md:text-2xl font-extrabold tracking-tight">
+            <span className="text-black">Cash</span>
+            <span className="text-gray-900">Trackr</span>
           </span>
         </Link>
 
